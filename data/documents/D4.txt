@@ -1,0 +1,2 @@
+D4 | Access policy
+Only HR can read employee salary records. No salary data is included in this dataset.

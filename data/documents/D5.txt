@@ -1,0 +1,2 @@
+D5 | Incident policy
+Severity 1 requires escalation within 15 minutes; Severity 2 within 60 minutes.

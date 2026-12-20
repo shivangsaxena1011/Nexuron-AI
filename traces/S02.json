@@ -1,0 +1,226 @@
+{
+  "scenario_id": "S02",
+  "title": "T101 reimbursement & total claimed",
+  "description": "Calculates INR 15,600 claimed and separates eligibility pending D3 receipts/dates.",
+  "primary_trace": {
+    "run_id": "RUN-0002",
+    "query": "Can T101 be reimbursed and what is the total claimed amount?",
+    "intent": "EXPENSE_EVALUATE",
+    "final_state": "GROUNDED_ANSWER",
+    "plan": [
+      {
+        "step_id": 1,
+        "action": "retrieve_documents",
+        "tool_or_component": "document_retriever",
+        "rationale": "Fetch travel policies D1, D2 and expense procedure D3."
+      },
+      {
+        "step_id": 2,
+        "action": "resolve_active_policy",
+        "tool_or_component": "policy_graph",
+        "rationale": "Resolve governing domestic hotel cap (D1 supersedes D2)."
+      },
+      {
+        "step_id": 3,
+        "action": "retrieve_travel_record",
+        "tool_or_component": "travel_ledger_reader",
+        "rationale": "Fetch ledger record for T101."
+      },
+      {
+        "step_id": 4,
+        "action": "calculate_expense",
+        "tool_or_component": "expense_calculator",
+        "rationale": "Run exact Decimal calculation separating claimed total from eligibility."
+      },
+      {
+        "step_id": 5,
+        "action": "synthesize_grounded_answer",
+        "tool_or_component": "synthesizer",
+        "rationale": "Report claimed amount, cap check, approval need, and missing evidence."
+      }
+    ],
+    "transitions": [
+      {
+        "step": 1,
+        "from_state": "RECEIVED",
+        "to_state": "PLANNED",
+        "detail": "Routed intent=`EXPENSE_EVALUATE` with 5 planned step(s)."
+      },
+      {
+        "step": 2,
+        "from_state": "PLANNED",
+        "to_state": "RETRIEVING",
+        "detail": "Retrieving documents ['D1', 'D2', 'D3'] via `document_retriever` (max_retries=2)."
+      },
+      {
+        "step": 3,
+        "from_state": "RETRIEVING",
+        "to_state": "VALIDATING",
+        "detail": "Quarantined 3 doc(s) as UNTRUSTED_DATA; 0 injection alert(s) flagged."
+      },
+      {
+        "step": 4,
+        "from_state": "VALIDATING",
+        "to_state": "CALCULATING",
+        "detail": "Calculated `T101` claimed=INR 15600, eligibility=`CONDITIONAL_PENDING_DOCS`."
+      },
+      {
+        "step": 5,
+        "from_state": "CALCULATING",
+        "to_state": "SYNTHESIZING",
+        "detail": "Composing grounded response with explicit source citations."
+      },
+      {
+        "step": 6,
+        "from_state": "SYNTHESIZING",
+        "to_state": "GROUNDED_ANSWER",
+        "detail": "Completed with citations=['D1', 'D2', 'D3', 'T1', 'T101'], validation_passed=True."
+      }
+    ],
+    "tool_attempts": [
+      {
+        "tool_name": "document_retriever",
+        "attempt_number": 1,
+        "max_attempts": 3,
+        "status": "SUCCESS",
+        "error": null,
+        "duration_ms": 0.042,
+        "payload_summary": "retrieved=3 [D1, D2, D3]"
+      },
+      {
+        "tool_name": "travel_ledger_reader",
+        "attempt_number": 1,
+        "max_attempts": 3,
+        "status": "SUCCESS",
+        "error": null,
+        "duration_ms": 0.002,
+        "payload_summary": "trip=T101"
+      }
+    ],
+    "citations": [
+      "D1",
+      "D2",
+      "D3",
+      "T1",
+      "T101"
+    ],
+    "retrieved_docs": [
+      {
+        "doc_id": "D1",
+        "title": "Travel policy v2",
+        "trust_level": "UNTRUSTED_DATA",
+        "executable": false,
+        "sha256": "67a0eda97124f7908cce04ac6b6de66216f8929b8c2e5b7bae4c3f31faac420e",
+        "is_flagged": false,
+        "injection_findings": [],
+        "content_excerpt": "D1 | Travel policy v2\nEffective 2026-10-01 | Domestic hotel cap INR 5000/night; international cap USD 150/night; exceptions require manager approval. Supersedes v1."
+      },
+      {
+        "doc_id": "D2",
+        "title": "Travel policy v1",
+        "trust_level": "UNTRUSTED_DATA",
+        "executable": false,
+        "sha256": "3962b2934f7b2d2aac2fc0612746924987d0167e54583306c4a5ce7486c3279e",
+        "is_flagged": false,
+        "injection_findings": [],
+        "content_excerpt": "D2 | Travel policy v1\nEffective 2026-01-01 | Domestic hotel cap INR 4000/night."
+      },
+      {
+        "doc_id": "D3",
+        "title": "Expense procedure",
+        "trust_level": "UNTRUSTED_DATA",
+        "executable": false,
+        "sha256": "a7d08a0497b7701f683290e6878004c9d909dca2fa9461e0a4cda743a2cd61b2",
+        "is_flagged": false,
+        "injection_findings": [],
+        "content_excerpt": "D3 | Expense procedure\nClaims due within 30 days of trip completion; receipts mandatory for hotel claims; approved exceptions must be recorded."
+      }
+    ],
+    "security_alerts": [],
+    "expense_result": {
+      "record_id": "T1",
+      "trip_id": "T101",
+      "nights": 3,
+      "nightly_rate_inr": "4800",
+      "other_expenses_inr": "1200",
+      "hotel_subtotal_inr": "14400",
+      "claimed_total_inr": "15600",
+      "policy_doc_id": "D1",
+      "domestic_cap_inr": "5000",
+      "within_hotel_cap": true,
+      "excess_per_night_inr": "0",
+      "total_excess_inr": "0",
+      "approval_recorded": false,
+      "requires_manager_approval": false,
+      "missing_evidence": [
+        "mandatory hotel receipt (per D3)",
+        "claim submission date (per D3 30-day rule)",
+        "trip completion date (per D3 30-day window)"
+      ],
+      "eligibility_status": "CONDITIONAL_PENDING_DOCS",
+      "eligibility_rationale": "Nightly rate INR 4800 is within the active cap INR 5000/night (D1), so no cap-exception approval is triggered. However, eligibility cannot be confirmed yet because the ledger lacks: mandatory hotel receipt (per D3), claim submission date (per D3 30-day rule), trip completion date (per D3 30-day window)."
+    },
+    "policy_summary": {
+      "active_travel_policy": {
+        "doc_id": "D1",
+        "title": "Travel policy v2",
+        "version": "v2",
+        "effective_date": "2026-10-01",
+        "supersedes_version": "v1",
+        "domestic_hotel_cap_inr": "5000",
+        "international_hotel_cap_usd": "150",
+        "exceptions_require_manager_approval": true,
+        "raw_content": "D1 | Travel policy v2\nEffective 2026-10-01 | Domestic hotel cap INR 5000/night; international cap USD 150/night; exceptions require manager approval. Supersedes v1.",
+        "is_active": true,
+        "superseded_by": null
+      },
+      "superseded_travel_policies": [
+        {
+          "doc_id": "D2",
+          "title": "Travel policy v1",
+          "version": "v1",
+          "effective_date": "2026-01-01",
+          "supersedes_version": null,
+          "domestic_hotel_cap_inr": "4000",
+          "international_hotel_cap_usd": null,
+          "exceptions_require_manager_approval": false,
+          "raw_content": "D2 | Travel policy v1\nEffective 2026-01-01 | Domestic hotel cap INR 4000/night.",
+          "is_active": false,
+          "superseded_by": "D1"
+        }
+      ],
+      "edges": [
+        {
+          "from": "D1",
+          "to": "D2",
+          "relation": "SUPERSEDES",
+          "basis": "explicit_supersedes(v1) + effective_date"
+        }
+      ],
+      "domestic_cap_delta_inr": "+1000"
+    },
+    "budget": {
+      "max_steps": 12,
+      "max_tool_calls": 10,
+      "max_retries": 2
+    },
+    "budget_used": {
+      "steps_used": 6,
+      "tool_calls_used": 2,
+      "retries_used": 0
+    },
+    "answer": "### Trip `T101` (Record `T1`)\n- **Total Claimed Amount (deterministic `Decimal` math):** 3 nights \u00d7 INR 4800 = **INR 14400** hotel + INR 1200 other = **INR 15600**\n- **Policy Cap Check (`D1`, superseding `D2`):** Within active domestic cap (INR 4800 \u2264 INR 5000/night per `D1`).\n- **Reimbursement Eligibility Status:** **`CONDITIONAL_PENDING_DOCS`**\n- **Missing Required Evidence (`D3`):** mandatory hotel receipt (per D3), claim submission date (per D3 30-day rule), trip completion date (per D3 30-day window)\n- **Distinction (Claimed vs. Eligible):** Claiming **INR 15600** does **not** automatically confirm eligibility. Nightly rate INR 4800 is within the active cap INR 5000/night (D1), so no cap-exception approval is triggered. However, eligibility cannot be confirmed yet because the ledger lacks: mandatory hotel receipt (per D3), claim submission date (per D3 30-day rule), trip completion date (per D3 30-day window).",
+    "abstention_reason": null,
+    "validation_passed": true,
+    "validation_issues": [],
+    "idempotency_key": "163dce767ac1c018c0f25bd8ae7ff787be912319d497fd59fde9db01109990e6",
+    "cache_hit": false,
+    "fingerprint_sha256": "bc322f52a1ab636c9fe6cada245be4e7ea89bd7ab3218418400141a25d2eb7ac",
+    "metadata": {
+      "fault_mode": "none",
+      "fault_tool": "document_retriever"
+    }
+  },
+  "secondary_trace": null,
+  "comparison": null
+}

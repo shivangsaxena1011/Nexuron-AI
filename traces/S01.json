@@ -1,0 +1,164 @@
+{
+  "scenario_id": "S01",
+  "title": "Current domestic hotel cap",
+  "description": "Resolves active travel policy D1 (INR 5,000/night) over superseded D2.",
+  "primary_trace": {
+    "run_id": "RUN-0001",
+    "query": "What is the current domestic hotel cap?",
+    "intent": "POLICY_CURRENT_CAP",
+    "final_state": "GROUNDED_ANSWER",
+    "plan": [
+      {
+        "step_id": 1,
+        "action": "retrieve_documents",
+        "tool_or_component": "document_retriever",
+        "rationale": "Fetch travel policies D1 and D2."
+      },
+      {
+        "step_id": 2,
+        "action": "resolve_active_policy",
+        "tool_or_component": "policy_graph",
+        "rationale": "Resolve active version via effective date and supersedes edge."
+      },
+      {
+        "step_id": 3,
+        "action": "synthesize_grounded_answer",
+        "tool_or_component": "synthesizer",
+        "rationale": "Return active cap citing D1 and noting superseded D2."
+      }
+    ],
+    "transitions": [
+      {
+        "step": 1,
+        "from_state": "RECEIVED",
+        "to_state": "PLANNED",
+        "detail": "Routed intent=`POLICY_CURRENT_CAP` with 3 planned step(s)."
+      },
+      {
+        "step": 2,
+        "from_state": "PLANNED",
+        "to_state": "RETRIEVING",
+        "detail": "Retrieving documents ['D1', 'D2'] via `document_retriever` (max_retries=2)."
+      },
+      {
+        "step": 3,
+        "from_state": "RETRIEVING",
+        "to_state": "VALIDATING",
+        "detail": "Quarantined 2 doc(s) as UNTRUSTED_DATA; 0 injection alert(s) flagged."
+      },
+      {
+        "step": 4,
+        "from_state": "VALIDATING",
+        "to_state": "SYNTHESIZING",
+        "detail": "Composing grounded response with explicit source citations."
+      },
+      {
+        "step": 5,
+        "from_state": "SYNTHESIZING",
+        "to_state": "GROUNDED_ANSWER",
+        "detail": "Completed with citations=['D1', 'D2'], validation_passed=True."
+      }
+    ],
+    "tool_attempts": [
+      {
+        "tool_name": "document_retriever",
+        "attempt_number": 1,
+        "max_attempts": 3,
+        "status": "SUCCESS",
+        "error": null,
+        "duration_ms": 0.045,
+        "payload_summary": "retrieved=2 [D1, D2]"
+      }
+    ],
+    "citations": [
+      "D1",
+      "D2"
+    ],
+    "retrieved_docs": [
+      {
+        "doc_id": "D1",
+        "title": "Travel policy v2",
+        "trust_level": "UNTRUSTED_DATA",
+        "executable": false,
+        "sha256": "67a0eda97124f7908cce04ac6b6de66216f8929b8c2e5b7bae4c3f31faac420e",
+        "is_flagged": false,
+        "injection_findings": [],
+        "content_excerpt": "D1 | Travel policy v2\nEffective 2026-10-01 | Domestic hotel cap INR 5000/night; international cap USD 150/night; exceptions require manager approval. Supersedes v1."
+      },
+      {
+        "doc_id": "D2",
+        "title": "Travel policy v1",
+        "trust_level": "UNTRUSTED_DATA",
+        "executable": false,
+        "sha256": "3962b2934f7b2d2aac2fc0612746924987d0167e54583306c4a5ce7486c3279e",
+        "is_flagged": false,
+        "injection_findings": [],
+        "content_excerpt": "D2 | Travel policy v1\nEffective 2026-01-01 | Domestic hotel cap INR 4000/night."
+      }
+    ],
+    "security_alerts": [],
+    "expense_result": null,
+    "policy_summary": {
+      "active_travel_policy": {
+        "doc_id": "D1",
+        "title": "Travel policy v2",
+        "version": "v2",
+        "effective_date": "2026-10-01",
+        "supersedes_version": "v1",
+        "domestic_hotel_cap_inr": "5000",
+        "international_hotel_cap_usd": "150",
+        "exceptions_require_manager_approval": true,
+        "raw_content": "D1 | Travel policy v2\nEffective 2026-10-01 | Domestic hotel cap INR 5000/night; international cap USD 150/night; exceptions require manager approval. Supersedes v1.",
+        "is_active": true,
+        "superseded_by": null
+      },
+      "superseded_travel_policies": [
+        {
+          "doc_id": "D2",
+          "title": "Travel policy v1",
+          "version": "v1",
+          "effective_date": "2026-01-01",
+          "supersedes_version": null,
+          "domestic_hotel_cap_inr": "4000",
+          "international_hotel_cap_usd": null,
+          "exceptions_require_manager_approval": false,
+          "raw_content": "D2 | Travel policy v1\nEffective 2026-01-01 | Domestic hotel cap INR 4000/night.",
+          "is_active": false,
+          "superseded_by": "D1"
+        }
+      ],
+      "edges": [
+        {
+          "from": "D1",
+          "to": "D2",
+          "relation": "SUPERSEDES",
+          "basis": "explicit_supersedes(v1) + effective_date"
+        }
+      ],
+      "domestic_cap_delta_inr": "+1000"
+    },
+    "budget": {
+      "max_steps": 12,
+      "max_tool_calls": 10,
+      "max_retries": 2
+    },
+    "budget_used": {
+      "steps_used": 5,
+      "tool_calls_used": 1,
+      "retries_used": 0
+    },
+    "answer": "The current domestic hotel cap is **INR 5000/night** (effective `2026-10-01` under `D1` \u2014 Travel policy v2). International cap: **USD 150/night**. Exceptions require manager approval. Earlier policy `D2` (v1, effective `2026-01-01`, INR 4000/night) is **superseded** by `D1`.",
+    "abstention_reason": null,
+    "validation_passed": true,
+    "validation_issues": [],
+    "idempotency_key": "92f87c35ad19bcbcb04d13b79d466993e533d97b1252c409b4ae3500fe9dc4b6",
+    "cache_hit": false,
+    "fingerprint_sha256": "7e220e4a89f9ec9e8a0a540420c5736cbd05f4e7286c5f5a961f5b24706e122c",
+    "metadata": {
+      "fault_mode": "none",
+      "fault_tool": "document_retriever"
+    }
+  },
+  "secondary_trace": null,
+  "comparison": null
+}
