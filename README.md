@@ -1,5 +1,9 @@
 # Nexuron AI Challenge 001 — Enterprise Intelligence Agent
 
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-Watch%20on%20YouTube-red?logo=youtube)](https://youtu.be/YNO8R3n-SJE)
+
+**Demo Video (≤ 3 min):** https://youtu.be/YNO8R3n-SJE
+
 An **audit-grade, pure-Python, zero-dependency** Enterprise Intelligence Agent built over the unmodified synthetic Nexuron enterprise dataset (`D1–D6`, `T1–T2`).
 
 Instead of a thin RAG wrapper around an LLM prompt, this solution emphasizes **engineering judgment**: formal bounded execution, bi-temporal policy conflict resolution, exact `Decimal` expense math, defense-in-depth prompt-injection quarantine, deterministic SHA-256 execution fingerprints, and a live zero-dependency **Glass-Box Web Workbench**.
