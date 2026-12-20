@@ -161,6 +161,11 @@ class EnterpriseIntelligenceAgent:
             tool_attempts.extend(attempts)
             tool_calls_used += len(attempts)
             retries_used += max(len(attempts) - 1, 0)
+            if tool_calls_used > self.budget.max_tool_calls:
+                raise RuntimeError(
+                    f"Execution exceeded max_tool_calls={self.budget.max_tool_calls} "
+                    f"(used={tool_calls_used})."
+                )
 
         # Step 1: Plan
         plan = build_plan(query)

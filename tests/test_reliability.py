@@ -56,6 +56,41 @@ class TestReliabilityAndBounds(unittest.TestCase):
         self.assertLessEqual(t1.steps_used, t1.budget.max_steps)
         self.assertLessEqual(t2.steps_used, t2.budget.max_steps)
 
+    def test_max_tool_calls_budget_enforced(self) -> None:
+        agent = EnterpriseIntelligenceAgent(budget=ExecutionBudget(max_tool_calls=1, max_retries=2))
+        with self.assertRaisesRegex(RuntimeError, "max_tool_calls=1"):
+            agent.run(
+                "What is the current domestic hotel cap?",
+                fault_spec=FaultSpec("document_retriever", FaultMode.TRANSIENT_ONCE),
+            )
+
+    def test_unknown_trip_id_extracted_in_abstention(self) -> None:
+        agent = EnterpriseIntelligenceAgent()
+        trace = agent.run("Can T999 be reimbursed?")
+        self.assertEqual(trace.final_state, AgentState.ABSTAINED)
+        self.assertIn("T999", trace.abstention_reason or "")
+
+    def test_expense_procedure_d3_routed_correctly(self) -> None:
+        agent = EnterpriseIntelligenceAgent()
+        trace = agent.run("Explain D3 expense procedure")
+        self.assertEqual(trace.final_state, AgentState.GROUNDED_ANSWER)
+        self.assertIn("D3", trace.citations)
+        self.assertIn("30 days", trace.answer)
+
+    def test_non_retryable_exception_fails_fast(self) -> None:
+        from nexuron_agent.tools import execute_with_retry
+
+        calls = 0
+
+        def _bug() -> None:
+            nonlocal calls
+            calls += 1
+            raise KeyError("programming bug")
+
+        with self.assertRaises(KeyError):
+            execute_with_retry("buggy_tool", _bug, max_retries=2)
+        self.assertEqual(calls, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

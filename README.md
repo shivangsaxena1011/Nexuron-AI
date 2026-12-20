@@ -38,7 +38,7 @@ flowchart TD
 Requires **Python 3.11+** (tested on Python 3.14.11). Zero external runtime packages or API keys needed.
 
 ```powershell
-# 1. Run all 15 automated tests
+# 1. Run all 19 automated tests
 $env:PYTHONPATH="src"
 python -m unittest discover -s tests -v
 
@@ -91,7 +91,7 @@ src/nexuron_agent/
   scenarios.py           # All 8 required evaluation scenarios & runner
   cli.py                 # CLI (`ask`, `scenarios`, `export-traces`, `serve`)
   web.py                 # Zero-dependency stdlib HTTP server & Glass-Box Web Workbench
-tests/                   # 15 stdlib unittest tests (security, policy, math, reliability, scenarios, HTTP)
+tests/                   # 19 stdlib unittest tests (security, policy, math, reliability, scenarios, HTTP)
 traces/                  # Pre-generated JSON & Markdown execution traces (S01-S08)
 docs/                    # TEST_RESULTS.md & DEMO_SCRIPT.md
 ```

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .models import IntentType, PlanStep
 
-_TRIP_RE = re.compile(r"\b(T101|T102|T1|T2)\b", re.IGNORECASE)
+_TRIP_RE = re.compile(r"\b(T\d{1,4})\b", re.IGNORECASE)
 _DOC_RE = re.compile(r"\b(D[1-6])\b", re.IGNORECASE)
 
 
@@ -68,7 +68,19 @@ def build_plan(query: str) -> ExecutionPlan:
             ),
         )
 
-    # 4. Expense / reimbursement evaluation (T101, T102, T1, T2)
+    # 4. Expense procedure policy (D3) when no specific trip ID is requested
+    if not trip_id and any(k in q for k in ("d3", "expense procedure", "receipt", "30 day", "30-day")):
+        return ExecutionPlan(
+            intent=IntentType.EXPENSE_PROCEDURE,
+            doc_ids=("D3",),
+            trip_id=None,
+            steps=(
+                PlanStep(1, "retrieve_documents", "document_retriever", "Fetch expense procedure D3."),
+                PlanStep(2, "synthesize_grounded_answer", "synthesizer", "Report claim deadline, receipt, and exception rules citing D3."),
+            ),
+        )
+
+    # 5. Expense / reimbursement evaluation (T101, T102, T1, T2, or unknown T###)
     if trip_id or any(k in q for k in ("reimburse", "expense", "claim", "approval requirement", "calculate")):
         return ExecutionPlan(
             intent=IntentType.EXPENSE_EVALUATE,

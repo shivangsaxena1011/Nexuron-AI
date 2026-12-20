@@ -84,7 +84,7 @@
         "max_attempts": 3,
         "status": "SUCCESS",
         "error": null,
-        "duration_ms": 0.042,
+        "duration_ms": 0.226,
         "payload_summary": "retrieved=3 [D1, D2, D3]"
       },
       {
@@ -93,7 +93,7 @@
         "max_attempts": 3,
         "status": "SUCCESS",
         "error": null,
-        "duration_ms": 0.002,
+        "duration_ms": 0.013,
         "payload_summary": "trip=T101"
       }
     ],

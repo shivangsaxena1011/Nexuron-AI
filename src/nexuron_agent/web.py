@@ -97,7 +97,20 @@ _WORKBENCH_HTML = r"""<!DOCTYPE html>
     .pill.warn { background: rgba(251,191,36,0.15); color: var(--warn); border: 1px solid rgba(251,191,36,0.35); }
     .pill.bad { background: rgba(248,113,113,0.15); color: var(--bad); border: 1px solid rgba(248,113,113,0.35); }
     .pill.info { background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
-    .answer { white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+    .answer { font-size: 14px; line-height: 1.65; }
+    .answer h4 { margin: 0 0 8px 0; font-size: 15px; color: var(--accent); }
+    .answer ul { margin: 6px 0; padding-left: 20px; }
+    .answer li { margin: 4px 0; }
+    .answer p { margin: 6px 0; }
+    .answer code {
+      font-family: var(--mono); font-size: 12.5px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; color: #bae6fd;
+    }
+    .answer blockquote {
+      margin: 6px 0; padding: 8px 12px; border-left: 3px solid var(--bad);
+      background: rgba(248,113,113,0.08); border-radius: 0 6px 6px 0;
+      font-family: var(--mono); font-size: 12.5px; color: #fecaca;
+    }
     .mono { font-family: var(--mono); font-size: 12px; }
     .metric-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
     .metric {
@@ -152,6 +165,35 @@ _WORKBENCH_HTML = r"""<!DOCTYPE html>
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
+    function fmtInline(escapedLine) {
+      return escapedLine
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    }
+    function renderMarkdownSafe(raw) {
+      const lines = esc(raw).split('\n');
+      let out = [];
+      let inList = false;
+      for (const line of lines) {
+        if (line.startsWith('### ')) {
+          if (inList) { out.push('</ul>'); inList = false; }
+          out.push(`<h4>${fmtInline(line.slice(4))}</h4>`);
+        } else if (line.startsWith('- ')) {
+          if (!inList) { out.push('<ul>'); inList = true; }
+          out.push(`<li>${fmtInline(line.slice(2))}</li>`);
+        } else if (line.startsWith('&gt; ')) {
+          if (inList) { out.push('</ul>'); inList = false; }
+          out.push(`<blockquote>${fmtInline(line.slice(5))}</blockquote>`);
+        } else if (line.trim() === '') {
+          if (inList) { out.push('</ul>'); inList = false; }
+        } else {
+          if (inList) { out.push('</ul>'); inList = false; }
+          out.push(`<p>${fmtInline(line)}</p>`);
+        }
+      }
+      if (inList) out.push('</ul>');
+      return out.join('');
+    }
     function statePill(state) {
       const cls = state === 'GROUNDED_ANSWER' ? 'ok' : (state === 'ABSTAINED' ? 'warn' : 'bad');
       return `<span class="pill ${cls}">${esc(state)}</span>`;
@@ -185,7 +227,7 @@ _WORKBENCH_HTML = r"""<!DOCTYPE html>
       return `
         <div class="card">
           <h3>${esc(title)} · ${statePill(trace.final_state)} <span class="pill info">${esc(trace.intent)}</span></h3>
-          <div class="answer">${esc(trace.answer)}</div>
+          <div class="answer">${renderMarkdownSafe(trace.answer)}</div>
           <div style="margin-top:12px;"><strong>Citations:</strong> ${cites}</div>
           <div class="metric-row">
             <div class="metric"><div class="label">Steps</div><div class="val">${trace.budget_used.steps_used}/${trace.budget.max_steps}</div></div>
@@ -293,7 +335,15 @@ def _make_handler(agent: EnterpriseIntelligenceAgent) -> type[BaseHTTPRequestHan
 
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
-            length = int(self.headers.get("Content-Length", "0"))
+            raw_len = self.headers.get("Content-Length", "0")
+            try:
+                length = int(raw_len)
+            except ValueError:
+                self._send_json(400, {"error": "Invalid Content-Length header"})
+                return
+            if length < 0 or length > 1_048_576:
+                self._send_json(400, {"error": "Request body size out of bounds"})
+                return
             raw = self.rfile.read(length) if length > 0 else b"{}"
             try:
                 data = json.loads(raw.decode("utf-8"))

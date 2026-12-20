@@ -192,6 +192,28 @@ def synthesize_response(
             abstention_reason=None,
         )
 
+    if intent == IntentType.EXPENSE_PROCEDURE:
+        d3 = doc_map.get("D3")
+        if d3 is None:
+            return SynthesisOutput(
+                final_state=AgentState.ABSTAINED,
+                answer="**Abstained.** Expense procedure `D3` was not retrieved.",
+                citations=(),
+                abstention_reason="D3 missing.",
+            )
+        answer = (
+            f"Per **`D3` ({d3.title})**:\n"
+            "- Claims are due within **30 days** of trip completion.\n"
+            "- **Receipts are mandatory** for hotel claims.\n"
+            "- **Approved exceptions** must be recorded."
+        )
+        return SynthesisOutput(
+            final_state=AgentState.GROUNDED_ANSWER,
+            answer=answer,
+            citations=("D3",),
+            abstention_reason=None,
+        )
+
     if intent == IntentType.INCIDENT_POLICY:
         d5 = doc_map.get("D5")
         if d5 is None:

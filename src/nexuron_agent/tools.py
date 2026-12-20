@@ -57,6 +57,12 @@ def execute_with_retry(
     fn: Callable[[], T],
     *,
     max_retries: int = 2,
+    retryable_errors: tuple[type[BaseException], ...] = (
+        TransientToolError,
+        TimeoutError,
+        ConnectionError,
+        OSError,
+    ),
     summarize: Callable[[T], str] | None = None,
 ) -> tuple[T, list[ToolAttempt]]:
     """Invoke a tool with strictly bounded retries (at most 2 retries / 3 total attempts)."""
@@ -82,7 +88,7 @@ def execute_with_retry(
                 )
             )
             return result, attempts
-        except Exception as exc:
+        except retryable_errors as exc:
             elapsed_ms = round((time.perf_counter() - start) * 1000, 3)
             exhausted = attempt_num == max_attempts
             attempts.append(
